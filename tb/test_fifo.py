@@ -172,15 +172,10 @@ async def drain_fifo(dut, scoreboard):
     f"FIFO should have read all the values"
   )
 
-async def clock_start_with_delay(dut, wr_period, rd_period, delay):
-  cocotb.start_soon(Clock(dut.wr_clk, wr_period, unit="ns").start())
-  await Timer(delay, unit="ns")
-  cocotb.start_soon(Clock(dut.rd_clk, rd_period, unit="ns").start())
-
-async def frequency_random_test(dut, wr_clk, rd_clk, delay):
+async def frequency_random_test(dut, wr_clk, rd_clk):
   random.seed(1)
   scoreboard = deque()
-  await clock_start_with_delay(dut, wr_clk, rd_clk, delay)
+  await clock_start(dut, wr_clk, rd_clk)
   await fifo_reset(dut)
 
   write_task = cocotb.start_soon(random_write(dut, scoreboard, 5000))
@@ -429,18 +424,17 @@ async def frequency_test_rd_faster(dut):
 
 # _____________Random test_____________
 random.seed(1)
-delay = round(random.uniform(0, 10))
 @cocotb.test()
 async def rd_fast_random_test(dut):
-  await frequency_random_test(dut, SLOW_CLK, FAST_CLK, delay)
+  await frequency_random_test(dut, SLOW_CLK, FAST_CLK)
 
 @cocotb.test()
 async def nearly_equal_random_test(dut):
-  await frequency_random_test(dut, 20, 21, delay)
+  await frequency_random_test(dut, 20, 21)
 
 @cocotb.test()
 async def wr_fast_random_test(dut):
-  await frequency_random_test(dut, FAST_CLK, SLOW_CLK, delay)
+  await frequency_random_test(dut, FAST_CLK, SLOW_CLK)
 
 
 

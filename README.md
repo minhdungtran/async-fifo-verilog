@@ -11,9 +11,8 @@
 
 ## 2. Asynchronous FIFO Introduction and Structure
 
-An asynchronous FIFO transfers data safely between two clock domains that operate independently.
+Implementation of asynchronous FIFO for study and project-problem-solving purpose.
 
-In this project, the write side and read side use different clocks. Directly transferring a multi-bit audio sample between these domains could result in unstable or inconsistent data. The FIFO avoids this by storing the sample in dual-port memory and synchronizing only Gray-coded pointer information between the two domains.
 
 ### Reference Architecture
 
@@ -36,7 +35,6 @@ In this architecture:
 - The dual-port RAM accepts `full` and `empty` so that writes and reads are blocked when the FIFO cannot accept the requested operation.
 - FIFO data is transferred through the dual-port RAM; only Gray-coded pointer values cross between the clock domains.
 
-This figure represents the module names and signal connections used in this project. It is not a reproduction of the original reference figure.
 
 ### FIFO structure
 
@@ -128,13 +126,6 @@ The testbench covers:
 - Randomized concurrent reads and writes
 - Scoreboard-based data checking
 
-A Python `deque` is used as the reference scoreboard:
-
-- Every accepted write is added with `append()`.
-- Every accepted read removes the oldest expected value with `popleft()`.
-- The expected value is compared with `d_out`.
-
-This checks for dropped, duplicated, corrupted, or reordered data.
 
 ![Asynchronous FIFO simulation waveform](docs/waveform.png)
 
@@ -147,67 +138,45 @@ The asynchronous FIFO was synthesized using **AMD Vivado 2025.2**, targeting the
 
 #### Synthesis Configuration
 
-| Parameter | Value |
-|---|---|
-| Data width | 64 bits |
-| FIFO depth | 8 entries |
-| Address width | 3 bits |
-| Pointer width | 4 bits |
-| Write clock | 3.072 MHz |
-| Read clock | 100 MHz |
+| Parameter     | Value        |
+| ------------- | ------------ |
+| Data width    | 64 bits      |
+| FIFO depth    | 8 entries    |
+| Address width | 3 bits       |
+| Pointer width | 4 bits       |
+| Write clock   | 3.072 MHz    |
+| Read clock    | 100 MHz      |
 | Clock domains | Asynchronous |
 
 #### Resource Utilization
 
-| Resource | Used | Available | Utilization |
-|---|---:|---:|---:|
-| Slice LUTs | 60 | 53,200 | 0.11% |
-| Slice Registers | 96 | 106,400 | 0.09% |
-| BUFGCTRL | 2 | 32 | 6.25% |
-| Block RAM | 0 | 140 | 0% |
+| Resource        | Used | Available | Utilization |
+| --------------- | ---: | --------: | ----------: |
+| Slice LUTs      |   60 |    53,200 |       0.11% |
+| Slice Registers |   96 |   106,400 |       0.09% |
+| BUFGCTRL        |    2 |        32 |       6.25% |
+| Block RAM       |    0 |       140 |          0% |
 
 The FIFO uses minimal FPGA logic resources. For this configuration, its 8 × 64-bit storage is implemented using registers rather than dedicated Block RAM.
 
 #### Timing Analysis
 
-| Timing Metric | Result |
-|---|---:|
-| Worst Setup Slack (WNS) | +7.202 ns |
-| Total Negative Slack (TNS) | 0.000 ns |
-| Setup Failing Endpoints | 0 |
-| Worst Hold Slack (WHS) | +0.131 ns |
-| Total Hold Slack (THS) | 0.000 ns |
-| Hold Failing Endpoints | 0 |
-| Worst Pulse Width Slack (WPWS) | +4.500 ns |
-| Total Pulse Width Negative Slack (TPWS) | 0.000 ns |
-| Pulse Width Failing Endpoints | 0 |
+| Timing Metric                           |    Result |
+| --------------------------------------- | --------: |
+| Worst Setup Slack (WNS)                 | +7.202 ns |
+| Total Negative Slack (TNS)              |  0.000 ns |
+| Setup Failing Endpoints                 |         0 |
+| Worst Hold Slack (WHS)                  | +0.131 ns |
+| Total Hold Slack (THS)                  |  0.000 ns |
+| Hold Failing Endpoints                  |         0 |
+| Worst Pulse Width Slack (WPWS)          | +4.500 ns |
+| Total Pulse Width Negative Slack (TPWS) |  0.000 ns |
+| Pulse Width Failing Endpoints           |         0 |
 
 *The reported timing results are from standalone Vivado synthesis with asynchronous clock-group constraints.*
 
 **Result:** All reported user-specified synthesis timing constraints are met.
 
-## 5. Results and Conclusion
-
-The asynchronous FIFO was implemented in SystemVerilog and verified using Cocotb with Verilator. Directed and randomized tests covered FIFO ordering, full/empty protection, pointer wraparound, reset behavior, and operation under different asynchronous clock configurations.
-
-The design was also synthesized using AMD Vivado 2025.2 for the Xilinx Zynq-7020 FPGA.
-
-**Key results:**
-
-- All 18 Cocotb tests passed.
-- 60 Slice LUTs and 96 Slice Registers.
-- No dedicated Block RAM required for the tested 8 × 64-bit configuration.
-- Positive setup slack of **+7.202 ns**, with no reported setup or hold timing violations under the specified constraints.
-- The FIFO is parameterized for reuse in FPGA designs requiring clock-domain crossing.
-
-The current implementation has completed RTL development, functional simulation, linting, and standalone synthesis. System-level CDC validation and post-route timing verification remain future integration tasks.
-
-The next development stage is integration into the FPGA audio DSP pipeline:
-
-```text
-I²S Receiver → Async FIFO → DSP Core → Async FIFO → I²S Transmitter
-```
----
 
 ## References
 
